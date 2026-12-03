@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"strings"
 
+	"chain/backend/pkg/response"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -27,7 +29,7 @@ func Register(r *gin.Engine) {
 	r.NoRoute(func(c *gin.Context) {
 		// API 未命中路由时返回 JSON 404
 		if strings.HasPrefix(c.Request.URL.Path, "/api/") {
-			c.JSON(http.StatusNotFound, gin.H{"error": "接口不存在"})
+			response.Error(c, http.StatusNotFound, "接口不存在")
 			return
 		}
 		// 命中静态文件则直接返回（js/css/图标等）

@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"chain/backend/internal/auth"
+	"chain/backend/pkg/response"
 
 	"github.com/gin-gonic/gin"
 )
@@ -15,12 +16,12 @@ func Auth(secret string) gin.HandlerFunc {
 		header := c.GetHeader("Authorization")
 		token, ok := strings.CutPrefix(header, "Bearer ")
 		if !ok || token == "" {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "未登录或登录已过期"})
+			response.Error(c, http.StatusUnauthorized, "未登录或登录已过期")
 			return
 		}
 		userID, err := auth.Verify(token, secret)
 		if err != nil {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "登录已过期，请重新登录"})
+			response.Error(c, http.StatusUnauthorized, "登录已过期，请重新登录")
 			return
 		}
 		c.Set("userID", userID)
