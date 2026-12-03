@@ -17,6 +17,7 @@ const menus = [
   { path: '/wallets', label: '钱包管理', icon: 'Wallet' },
   { path: '/nodes', label: '节点管理', icon: 'Connection' },
   { path: '/balance', label: '余额查询', icon: 'Coin' },
+  { path: '/tx', label: '交易查询', icon: 'Document' },
   { path: '/transfers/send', label: '发起转账', icon: 'Position' },
   { path: '/transfers', label: '转账记录', icon: 'Sort' },
   { path: '/receivers', label: '接收记录', icon: 'Collection' },

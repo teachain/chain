@@ -133,6 +133,20 @@ type GenerateWalletRequest struct {
 	Password string `json:"password" binding:"required"`
 }
 
+// TxDetail 链上交易详情
+type TxDetail struct {
+	Hash        string `json:"hash"`
+	Status      string `json:"status"` // 成功 / 失败 / 待确认 / 未知
+	From        string `json:"from"`
+	To          string `json:"to"` // 合约创建交易为空
+	Value       string `json:"value"` // ETH
+	Nonce       uint64 `json:"nonce"`
+	GasPrice    string `json:"gasPrice"` // wei
+	GasLimit    uint64 `json:"gasLimit"`
+	GasUsed     uint64 `json:"gasUsed"`
+	BlockNumber uint64 `json:"blockNumber"` // 0 表示待确认
+}
+
 // ReceiverRequest 创建接收者记录请求
 type ReceiverRequest struct {
 	To string `json:"to" binding:"required"`

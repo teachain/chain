@@ -57,3 +57,12 @@ func (s *NodeService) Update(id uint, req model.NodeRequest) (*model.Node, error
 func (s *NodeService) Delete(id uint) error {
 	return s.repo.Delete(id)
 }
+
+// TxDetail 查询链上交易详情。
+func (s *NodeService) TxDetail(hash string, nodeID uint) (*model.TxDetail, error) {
+	n, err := s.repo.GetByID(nodeID)
+	if err != nil {
+		return nil, err
+	}
+	return txDetail(hash, n.Endpoint)
+}

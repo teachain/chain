@@ -27,6 +27,7 @@ func New(h *handler.Handler, authSecret string) *gin.Engine {
 	{
 		admin.GET("/stats", h.Stats)
 		admin.GET("/balance", h.AddressBalance)
+		admin.GET("/tx", h.TxDetail)
 
 		admin.GET("/users", h.ListUsers)
 		admin.POST("/users", h.CreateUser)

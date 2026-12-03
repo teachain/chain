@@ -21,6 +21,7 @@ export const statsApi = {
 
 export const chainApi = {
   balance: (address, nodeId) => request(`/balance${qs({ address, nodeId })}`),
+  tx: (hash, nodeId) => request(`/tx${qs({ hash, nodeId })}`),
 }
 
 export const userApi = {

@@ -143,3 +143,23 @@ func (h *Handler) AddressBalance(c *gin.Context) {
 	}
 	response.OK(c, gin.H{"address": address, "balance": balance})
 }
+
+// TxDetail handles GET /api/tx?hash=0x..&nodeId=1（链上交易详情查询）.
+func (h *Handler) TxDetail(c *gin.Context) {
+	hash := strings.TrimSpace(c.Query("hash"))
+	nodeID, err := strconv.ParseUint(c.Query("nodeId"), 10, 64)
+	if hash == "" || err != nil || nodeID == 0 {
+		response.Error(c, http.StatusBadRequest, "请提供交易哈希和节点")
+		return
+	}
+	detail, err := h.svc.Nodes.TxDetail(hash, uint(nodeID))
+	if errors.Is(err, repository.ErrNotFound) {
+		response.Error(c, http.StatusNotFound, "节点不存在")
+		return
+	}
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	response.OK(c, detail)
+}

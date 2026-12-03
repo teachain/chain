@@ -7,6 +7,9 @@ import (
 	"strings"
 	"time"
 
+	"chain/backend/internal/model"
+
+	"github.com/ethereum/go-ethereum"
 	"github.com/ethereum/go-ethereum/accounts/keystore"
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/ethereum/go-ethereum/core/types"
@@ -146,4 +149,77 @@ func chainBalance(address, endpoint string) (string, error) {
 		return "", errors.New("查询余额失败：" + err.Error())
 	}
 	return weiToEther(balance), nil
+}
+
+// txDetail 查询链上交易详情（交易本体 + 回执状态）。
+func txDetail(hashHex, endpoint string) (*model.TxDetail, error) {
+	hashHex = strings.TrimSpace(hashHex)
+	hashHex = strings.TrimPrefix(hashHex, "0x")
+	if len(hashHex) != 64 {
+		return nil, errors.New("无效的交易哈希（应为 64 位十六进制）")
+	}
+	for _, c := range hashHex {
+		if !strings.ContainsRune("0123456789abcdefABCDEF", c) {
+			return nil, errors.New("无效的交易哈希（含非十六进制字符）")
+		}
+	}
+	hash := common.HexToHash("0x" + hashHex)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	client, err := ethclient.DialContext(ctx, endpoint)
+	if err != nil {
+		return nil, errors.New("连接节点失败：" + err.Error())
+	}
+
+	tx, isPending, err := client.TransactionByHash(ctx, hash)
+	if errors.Is(err, ethereum.NotFound) {
+		return nil, errors.New("交易不存在或尚未进入节点")
+	}
+	if err != nil {
+		return nil, errors.New("查询交易失败：" + err.Error())
+	}
+	if tx == nil {
+		return nil, errors.New("交易不存在或尚未进入节点")
+	}
+
+	detail := &model.TxDetail{
+		Hash:     tx.Hash().Hex(),
+		Value:    weiToEther(tx.Value()),
+		Nonce:    tx.Nonce(),
+		GasLimit: tx.Gas(),
+		To:       "（合约创建）",
+	}
+	if tx.To() != nil {
+		detail.To = tx.To().Hex()
+	}
+	if tx.GasPrice() != nil {
+		detail.GasPrice = tx.GasPrice().String()
+	}
+
+	// 通过链 ID 反推发送者地址
+	chainID, err := client.ChainID(ctx)
+	if err == nil {
+		if sender, serr := types.Sender(types.LatestSignerForChainID(chainID), tx); serr == nil {
+			detail.From = sender.Hex()
+		}
+	}
+
+	// 回执：待确认交易查询不到回执
+	receipt, rerr := client.TransactionReceipt(ctx, hash)
+	switch {
+	case isPending || rerr != nil:
+		detail.Status = "待确认"
+	case receipt.Status == 1:
+		detail.Status = "成功"
+	default:
+		detail.Status = "失败"
+	}
+	if receipt != nil {
+		detail.GasUsed = receipt.GasUsed
+		if receipt.BlockNumber != nil {
+			detail.BlockNumber = receipt.BlockNumber.Uint64()
+		}
+	}
+	return detail, nil
 }
