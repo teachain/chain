@@ -19,6 +19,10 @@ export const statsApi = {
   get: () => request('/stats'),
 }
 
+export const chainApi = {
+  balance: (address, nodeId) => request(`/balance${qs({ address, nodeId })}`),
+}
+
 export const userApi = {
   list: (params) => request(`/users${qs(params)}`),
   create: (data) => request('/users', { method: 'POST', body: JSON.stringify(data) }),

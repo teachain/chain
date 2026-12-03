@@ -106,3 +106,12 @@ func (s *WalletService) Balance(walletID, nodeID uint) (string, error) {
 	}
 	return chainBalance(w.Address, n.Endpoint)
 }
+
+// BalanceByAddress 查询任意地址在指定节点上的原生币余额。
+func (s *WalletService) BalanceByAddress(address string, nodeID uint) (string, error) {
+	n, err := s.nodes.GetByID(nodeID)
+	if err != nil {
+		return "", err
+	}
+	return chainBalance(address, n.Endpoint)
+}

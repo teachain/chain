@@ -7,6 +7,7 @@ import DashboardView from '../views/DashboardView.vue'
 import UsersView from '../views/UsersView.vue'
 import WalletsView from '../views/WalletsView.vue'
 import NodesView from '../views/NodesView.vue'
+import BalanceView from '../views/BalanceView.vue'
 import TransfersView from '../views/TransfersView.vue'
 import SendTransferView from '../views/SendTransferView.vue'
 import ReceiversView from '../views/ReceiversView.vue'
@@ -43,6 +44,12 @@ const router = createRouter({
           name: 'nodes',
           component: NodesView,
           meta: { title: '节点管理' },
+        },
+        {
+          path: 'balance',
+          name: 'balance',
+          component: BalanceView,
+          meta: { title: '余额查询' },
         },
         {
           path: 'transfers',

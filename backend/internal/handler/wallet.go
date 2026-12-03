@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"chain/backend/internal/model"
 	"chain/backend/internal/repository"
@@ -121,4 +122,24 @@ func (h *Handler) WalletBalance(c *gin.Context) {
 		return
 	}
 	response.OK(c, gin.H{"balance": balance})
+}
+
+// AddressBalance handles GET /api/balance?address=0x..&nodeId=1（任意地址余额查询）.
+func (h *Handler) AddressBalance(c *gin.Context) {
+	address := strings.TrimSpace(c.Query("address"))
+	nodeID, err := strconv.ParseUint(c.Query("nodeId"), 10, 64)
+	if address == "" || err != nil || nodeID == 0 {
+		response.Error(c, http.StatusBadRequest, "请提供钱包地址和节点")
+		return
+	}
+	balance, err := h.svc.Wallets.BalanceByAddress(address, uint(nodeID))
+	if errors.Is(err, repository.ErrNotFound) {
+		response.Error(c, http.StatusNotFound, "节点不存在")
+		return
+	}
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	response.OK(c, gin.H{"address": address, "balance": balance})
 }
