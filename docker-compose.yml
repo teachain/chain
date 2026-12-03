@@ -1,0 +1,12 @@
+services:
+  app:
+    build: .
+    container_name: chain-admin
+    ports:
+      - "8080:8080"
+    volumes:
+      # 挂载容器专用配置（数据库指向宿主机 MySQL）；生产请换成自己的配置文件
+      - ./deploy/config.docker.yaml:/app/config.yaml:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped

@@ -1,0 +1,18 @@
+# 版本管理
+.git
+.gitignore
+
+# 会话记录等工具生成文件
+convos
+
+# 构建产物（镜像内重新构建）
+backend/bin
+backend/internal/web/dist
+frontend/node_modules
+
+# 本地配置（含数据库密码，运行时挂载）
+backend/config.yaml
+
+# 文档
+*.md
+LICENSE

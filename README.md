@@ -56,6 +56,26 @@ auth:
   secret: "生产环境请改为随机长字符串"
 ```
 
+### Docker 部署
+
+多阶段构建（Node 构建前端 → Go 编译 → Alpine 运行），产物为单一镜像：
+
+```bash
+docker build -t chain-admin .
+# 运行（配置文件挂载；--add-host 让容器访问宿主机 MySQL）
+docker run -d -p 8080:8080 \
+  --add-host host.docker.internal:host-gateway \
+  -v $(pwd)/deploy/config.docker.yaml:/app/config.yaml:ro \
+  chain-admin
+```
+
+或使用 compose（`deploy/config.docker.yaml` 含密码不入库，首次从模板复制）：
+
+```bash
+cp deploy/config.docker.yaml.tmpl deploy/config.docker.yaml   # 填入数据库密码
+docker compose up -d
+```
+
 ### 前端单独开发（热更新）
 
 修改前端代码时无需重编后端，走 Vite 开发服务器 + 代理：
