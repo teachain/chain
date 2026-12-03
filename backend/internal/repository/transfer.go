@@ -1,6 +1,8 @@
 package repository
 
 import (
+	"time"
+
 	"chain/backend/internal/model"
 
 	"xorm.io/xorm"
@@ -44,4 +46,21 @@ func (r *TransferRepository) Create(t *model.Transfer) error {
 // Count returns the total number of transfers.
 func (r *TransferRepository) Count() (int64, error) {
 	return r.engine.Count(new(model.Transfer))
+}
+
+// UpdateConfirm 回填确认结果：状态、上链时间与确认耗时。
+func (r *TransferRepository) UpdateConfirm(id uint, status string, confirmedAt time.Time, durationSec int64) error {
+	_, err := r.engine.ID(id).Cols("status", "confirmed_at", "confirm_seconds").Update(&model.Transfer{
+		Status:         status,
+		ConfirmedAt:    &confirmedAt,
+		ConfirmSeconds: durationSec,
+	})
+	return err
+}
+
+// ListPending 返回所有未确认且有交易哈希的转账记录。
+func (r *TransferRepository) ListPending() ([]model.Transfer, error) {
+	var list []model.Transfer
+	err := r.engine.Where("status = ? AND tx_hash != ''", model.TransferStatusPending).Find(&list)
+	return list, err
 }

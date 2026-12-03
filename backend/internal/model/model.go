@@ -32,15 +32,27 @@ type Node struct {
 	UpdatedAt time.Time `xorm:"updated datetime" json:"updatedAt"`
 }
 
+// 转账状态
+const (
+	TransferStatusPending   = "pending"   // 已广播，等待链上确认
+	TransferStatusConfirmed = "confirmed" // 上链成功
+	TransferStatusFailed    = "failed"    // 上链失败
+	TransferStatusManual    = "manual"    // 手动录入（无链上交易）
+)
+
 // Transfer 转账记录
 type Transfer struct {
-	ID        uint      `xorm:"pk autoincr" json:"id"`
-	From      string    `xorm:"varchar(128) notnull 'from'" json:"from"`
-	To        string    `xorm:"varchar(128) notnull 'to'" json:"to"`
-	Value     string    `xorm:"varchar(78) notnull" json:"value"` // wei（大数值用字符串避免精度丢失）
-	ChainName string    `xorm:"varchar(64) notnull" json:"chainName"`
-	TxHash    string    `xorm:"varchar(128)" json:"txHash"` // 链上交易哈希（链上转账才有）
-	CreatedAt time.Time `xorm:"created datetime" json:"createdAt"`
+	ID             uint       `xorm:"pk autoincr" json:"id"`
+	From           string     `xorm:"varchar(128) notnull 'from'" json:"from"`
+	To             string     `xorm:"varchar(128) notnull 'to'" json:"to"`
+	Value          string     `xorm:"varchar(78) notnull" json:"value"` // wei（大数值用字符串避免精度丢失）
+	ChainName      string     `xorm:"varchar(64) notnull" json:"chainName"`
+	TxHash         string     `xorm:"varchar(128)" json:"txHash"`        // 链上交易哈希（链上转账才有）
+	Status         string     `xorm:"varchar(16)" json:"status"`         // pending/confirmed/failed/manual
+	SentAt         *time.Time `xorm:"datetime" json:"sentAt"`            // 发起（广播）时间
+	ConfirmedAt    *time.Time `xorm:"datetime" json:"confirmedAt"`       // 上链时间（区块时间戳）
+	ConfirmSeconds int64      `xorm:"bigint" json:"confirmSeconds"`      // 确认耗时（秒）
+	CreatedAt      time.Time  `xorm:"created datetime" json:"createdAt"`
 }
 
 // Receiver 接收者记录

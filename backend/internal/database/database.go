@@ -89,8 +89,8 @@ func seed(engine *xorm.Engine) error {
 		return err
 	} else if count == 0 {
 		transfers := []*model.Transfer{
-			{From: "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045", To: "0xab5801a7d398eb1f96a45c73d38fc34f1d9c1f60", Value: "1000000000000000000", ChainName: "Ethereum"},
-			{From: "0xab5801a7d398eb1f96a45c73d38fc34f1d9c1f60", To: "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045", Value: "500000000000000000", ChainName: "BNB Chain"},
+			{From: "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045", To: "0xab5801a7d398eb1f96a45c73d38fc34f1d9c1f60", Value: "1000000000000000000", ChainName: "Ethereum", Status: model.TransferStatusManual},
+			{From: "0xab5801a7d398eb1f96a45c73d38fc34f1d9c1f60", To: "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045", Value: "500000000000000000", ChainName: "BNB Chain", Status: model.TransferStatusManual},
 		}
 		if _, err := engine.Insert(transfers); err != nil {
 			return err

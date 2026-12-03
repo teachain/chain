@@ -48,6 +48,19 @@ func (r *NodeRepository) GetByID(id uint) (*model.Node, error) {
 	return n, nil
 }
 
+// GetByChainName returns the first node with the given chain name.
+func (r *NodeRepository) GetByChainName(name string) (*model.Node, error) {
+	n := new(model.Node)
+	has, err := r.engine.Where("chain_name = ?", name).Get(n)
+	if err != nil {
+		return nil, err
+	}
+	if !has {
+		return nil, ErrNotFound
+	}
+	return n, nil
+}
+
 // Create inserts a new node.
 func (r *NodeRepository) Create(n *model.Node) error {
 	_, err := r.engine.Insert(n)
