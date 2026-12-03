@@ -29,6 +29,7 @@ export const userApi = {
 export const walletApi = {
   list: (params) => request(`/wallets${qs(params)}`),
   create: (data) => request('/wallets', { method: 'POST', body: JSON.stringify(data) }),
+  generate: (data) => request('/wallets/generate', { method: 'POST', body: JSON.stringify(data) }),
   update: (id, data) => request(`/wallets/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   remove: (id) => request(`/wallets/${id}`, { method: 'DELETE' }),
   balance: (id, nodeId) => request(`/wallets/${id}/balance?nodeId=${nodeId}`),

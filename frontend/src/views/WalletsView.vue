@@ -10,7 +10,17 @@ const total = ref(0)
 const query = reactive({ page: 1, pageSize: 10, keyword: '' })
 
 const dialog = reactive({ visible: false, mode: 'create', id: null })
-const form = reactive({ name: '', address: '', keystore: '' })
+const createTab = ref('generate') // generate=生成新钱包, import=导入 keystore
+const generating = ref(false)
+const form = reactive({
+  name: '',
+  // 生成
+  password: '',
+  confirmPassword: '',
+  // 导入 / 编辑
+  address: '',
+  keystore: '',
+})
 
 async function load() {
   loading.value = true
@@ -33,7 +43,10 @@ function search() {
 function openCreate() {
   dialog.mode = 'create'
   dialog.id = null
+  createTab.value = 'generate'
   form.name = ''
+  form.password = ''
+  form.confirmPassword = ''
   form.address = ''
   form.keystore = ''
   dialog.visible = true
@@ -49,18 +62,58 @@ function openEdit(row) {
 }
 
 async function submit() {
-  if (!form.name || !form.address) {
-    ElMessage.warning('请填写钱包名称和地址')
+  if (dialog.mode === 'edit') {
+    if (!form.name || !form.address) {
+      ElMessage.warning('请填写钱包名称和地址')
+      return
+    }
+    try {
+      await walletApi.update(dialog.id, { ...form })
+      ElMessage.success('更新成功')
+      dialog.visible = false
+      await load()
+    } catch (err) {
+      ElMessage.error(err.message)
+    }
+    return
+  }
+
+  if (createTab.value === 'generate') {
+    if (!form.name) return ElMessage.warning('请输入钱包名称')
+    if (form.password.length < 8) return ElMessage.warning('密码长度至少 8 位')
+    if (form.password !== form.confirmPassword) return ElMessage.warning('两次输入的密码不一致')
+    generating.value = true
+    try {
+      const w = await walletApi.generate({ name: form.name, password: form.password })
+      dialog.visible = false
+      await load()
+      try {
+        await ElMessageBox.confirm(
+          `钱包地址：${w.address}\n请牢记钱包密码，丢失后无法找回私钥。`,
+          '钱包创建成功',
+          { confirmButtonText: '复制地址', cancelButtonText: '关闭', type: 'success' }
+        )
+        navigator.clipboard?.writeText(w.address).catch(() => {})
+        ElMessage.success('地址已复制')
+      } catch {
+        // 用户关闭弹窗
+      }
+    } catch (err) {
+      ElMessage.error(err.message)
+    } finally {
+      generating.value = false
+    }
+    return
+  }
+
+  // 导入 keystore
+  if (!form.name || !form.address || !form.keystore) {
+    ElMessage.warning('请完整填写名称、地址和 keystore 内容')
     return
   }
   try {
-    if (dialog.mode === 'create') {
-      await walletApi.create({ ...form })
-      ElMessage.success('创建成功')
-    } else {
-      await walletApi.update(dialog.id, { ...form })
-      ElMessage.success('更新成功')
-    }
+    await walletApi.create({ name: form.name, address: form.address, keystore: form.keystore })
+    ElMessage.success('导入成功')
     dialog.visible = false
     await load()
   } catch (err) {
@@ -136,8 +189,58 @@ onMounted(load)
     </div>
   </el-card>
 
-  <el-dialog v-model="dialog.visible" :title="dialog.mode === 'create' ? '新建钱包' : '编辑钱包'" width="560px">
-    <el-form label-width="90px">
+  <el-dialog
+    v-model="dialog.visible"
+    :title="dialog.mode === 'edit' ? '编辑钱包' : '新建钱包'"
+    width="560px"
+  >
+    <el-tabs v-if="dialog.mode === 'create'" v-model="createTab">
+      <el-tab-pane label="生成新钱包" name="generate">
+        <el-form label-width="90px">
+          <el-form-item label="钱包名称">
+            <el-input v-model="form.name" placeholder="请输入钱包名称" />
+          </el-form-item>
+          <el-form-item label="密码">
+            <el-input
+              v-model="form.password"
+              type="password"
+              show-password
+              placeholder="至少 8 位，用于加密 keystore"
+            />
+          </el-form-item>
+          <el-form-item label="确认密码">
+            <el-input
+              v-model="form.confirmPassword"
+              type="password"
+              show-password
+              placeholder="再次输入密码"
+              @keyup.enter="submit"
+            />
+          </el-form-item>
+          <el-alert
+            type="info"
+            :closable="false"
+            title="将随机生成 Ethereum 私钥，用密码加密为 keystore 保存。密码丢失将无法导出私钥，请务必牢记。"
+          />
+        </el-form>
+      </el-tab-pane>
+
+      <el-tab-pane label="导入 Keystore" name="import">
+        <el-form label-width="90px">
+          <el-form-item label="钱包名称">
+            <el-input v-model="form.name" placeholder="请输入钱包名称" />
+          </el-form-item>
+          <el-form-item label="钱包地址">
+            <el-input v-model="form.address" placeholder="请输入钱包地址（0x...）" />
+          </el-form-item>
+          <el-form-item label="Keystore">
+            <el-input v-model="form.keystore" type="textarea" :rows="6" placeholder="请输入 keystore 内容（JSON）" />
+          </el-form-item>
+        </el-form>
+      </el-tab-pane>
+    </el-tabs>
+
+    <el-form v-else label-width="90px">
       <el-form-item label="钱包名称">
         <el-input v-model="form.name" placeholder="请输入钱包名称" />
       </el-form-item>
@@ -148,9 +251,18 @@ onMounted(load)
         <el-input v-model="form.keystore" type="textarea" :rows="6" placeholder="请输入 keystore 内容（JSON）" />
       </el-form-item>
     </el-form>
+
     <template #footer>
       <el-button @click="dialog.visible = false">取消</el-button>
-      <el-button type="primary" @click="submit">确定</el-button>
+      <el-button
+        v-if="dialog.mode === 'create' && createTab === 'generate'"
+        type="primary"
+        :loading="generating"
+        @click="submit"
+      >
+        生成钱包
+      </el-button>
+      <el-button v-else type="primary" @click="submit">确定</el-button>
     </template>
   </el-dialog>
 </template>

@@ -127,6 +127,12 @@ type SendTransferRequest struct {
 	Password string `json:"password" binding:"required"` // 发送者钱包 keystore 解密密码
 }
 
+// GenerateWalletRequest 生成新钱包请求（Ethereum 格式，keystore 用密码加密）
+type GenerateWalletRequest struct {
+	Name     string `json:"name" binding:"required"`
+	Password string `json:"password" binding:"required"`
+}
+
 // ReceiverRequest 创建接收者记录请求
 type ReceiverRequest struct {
 	To string `json:"to" binding:"required"`

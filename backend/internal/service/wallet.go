@@ -1,8 +1,13 @@
 package service
 
 import (
+	"errors"
+
 	"chain/backend/internal/model"
 	"chain/backend/internal/repository"
+
+	"github.com/ethereum/go-ethereum/accounts/keystore"
+	"github.com/ethereum/go-ethereum/crypto"
 )
 
 // WalletService implements wallet business logic.
@@ -32,6 +37,36 @@ func (s *WalletService) Create(req model.WalletRequest) (*model.Wallet, error) {
 		Name:     req.Name,
 		Address:  req.Address,
 		Keystore: req.Keystore,
+	}
+	if err := s.repo.Create(w); err != nil {
+		return nil, err
+	}
+	return w, nil
+}
+
+// Generate 生成新钱包（Ethereum 格式）：随机私钥 -> keystore（用户密码加密）-> 落库。
+func (s *WalletService) Generate(req model.GenerateWalletRequest) (*model.Wallet, error) {
+	if len(req.Password) < 8 {
+		return nil, errors.New("密码长度至少 8 位")
+	}
+	pk, err := crypto.GenerateKey()
+	if err != nil {
+		return nil, errors.New("生成私钥失败：" + err.Error())
+	}
+	addr := crypto.PubkeyToAddress(pk.PublicKey)
+	data, err := keystore.EncryptKey(
+		&keystore.Key{Address: addr, PrivateKey: pk},
+		req.Password,
+		keystore.StandardScryptN,
+		keystore.StandardScryptP,
+	)
+	if err != nil {
+		return nil, errors.New("加密 keystore 失败：" + err.Error())
+	}
+	w := &model.Wallet{
+		Name:     req.Name,
+		Address:  addr.Hex(), // EIP-55 校验和格式
+		Keystore: string(data),
 	}
 	if err := s.repo.Create(w); err != nil {
 		return nil, err
