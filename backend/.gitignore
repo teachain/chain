@@ -4,6 +4,10 @@ server
 cmd/server/server
 *.exe
 
+# Embedded frontend build output (rebuilt via `make build-frontend`)
+internal/web/dist/*
+!internal/web/dist/.gitkeep
+
 # Local configuration (contains credentials)
 config.yaml
 

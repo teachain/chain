@@ -23,18 +23,22 @@
 
 ## 运行
 
-### 后端（默认监听 :8080）
+前后端已集成：前端构建产物通过 `go:embed` 打进后端二进制，**一个进程、一个端口**（默认 :8080）同时提供页面和 API。
+
+### 一键构建 + 运行
 
 ```bash
-# 1. 准备配置（已含真实密码的 config.yaml 不会被提交）
+make run          # 构建前端 -> 编译单一二进制 -> 启动
+```
+
+浏览器打开 http://localhost:8080 ，用 `admin / admin123` 登录。
+
+### 后端单独运行
+
+```bash
 cd backend
-cp config.yaml.example config.yaml   # 按实际环境修改数据库连接
-
-# 2. 创建数据库（如尚未创建）
-mysql -u root -p -e "CREATE DATABASE chain DEFAULT CHARACTER SET utf8mb4"
-
-# 3. 启动
-go run ./cmd/server
+cp config.yaml.example config.yaml   # 首次使用时复制并修改数据库连接
+go run ./cmd/server                  # 或 make build-backend 后运行 bin/server
 ```
 
 配置文件为 `backend/config.yaml`（支持 `-config` 参数指定路径）：
@@ -52,15 +56,16 @@ auth:
   secret: "生产环境请改为随机长字符串"
 ```
 
-### 前端（默认监听 :5173）
+### 前端单独开发（热更新）
+
+修改前端代码时无需重编后端，走 Vite 开发服务器 + 代理：
 
 ```bash
 cd frontend
-npm install
-npm run dev
+npm run dev     # http://localhost:5173，/api 代理到 :8080
 ```
 
-开发模式下 Vite 把 `/api` 代理到 `http://localhost:8080`。浏览器打开 http://localhost:5173 ，用 `admin / admin123` 登录。
+改动完成后 `make build` 重新打进二进制即可。
 
 ## API 一览
 
@@ -95,10 +100,11 @@ backend/
 │   ├── model/         # 数据模型（XORM 标签）
 │   ├── repository/    # 数据访问层
 │   ├── router/        # 路由注册
-│   └── service/       # 业务逻辑
+│   ├── service/       # 业务逻辑
+│   └── web/           # go:embed 内嵌前端构建产物（dist）+ SPA 托管
 └── pkg/               # 可复用工具（response 等）
 
-frontend/
+frontend/              # Vue3 源码，构建产物输出到 backend/internal/web/dist
 ├── src/
 │   ├── api/           # 请求封装与各资源 API
 │   ├── components/    # 后台整体布局
@@ -106,5 +112,5 @@ frontend/
 │   ├── stores/        # Pinia（登录状态）
 │   ├── utils/         # 时间格式化等工具
 │   └── views/         # 登录、仪表盘、5 个管理页
-└── vite.config.js     # /api 代理到后端
+└── vite.config.js     # 构建输出目录 + 开发代理
 ```

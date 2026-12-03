@@ -3,6 +3,7 @@ package router
 import (
 	"chain/backend/internal/handler"
 	"chain/backend/internal/middleware"
+	"chain/backend/internal/web"
 
 	"github.com/gin-gonic/gin"
 )
@@ -11,6 +12,9 @@ import (
 func New(h *handler.Handler, authSecret string) *gin.Engine {
 	r := gin.Default()
 	r.Use(middleware.CORS())
+
+	// 内嵌前端 SPA（构建产物见 internal/web/dist）
+	web.Register(r)
 
 	// Public endpoints.
 	r.GET("/api/health", h.Health)
