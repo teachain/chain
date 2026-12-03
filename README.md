@@ -2,6 +2,8 @@
 
 前后端分离的链上管理后台。
 
+> 完整构建流程见 [BUILD.md](BUILD.md)。
+
 - `backend/` — Golang (Gin + XORM + MySQL) 后端
 - `frontend/` — Vue 3 (Vite + Vue Router + Pinia + Element Plus) 管理后台
 
