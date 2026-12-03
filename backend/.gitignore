@@ -1,0 +1,11 @@
+# Binaries
+backend
+server
+cmd/server/server
+*.exe
+
+# Local configuration (contains credentials)
+config.yaml
+
+# Test coverage
+coverage.out

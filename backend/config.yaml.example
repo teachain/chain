@@ -1,0 +1,16 @@
+# chain 后端配置示例。
+# 复制本文件为 config.yaml 并按实际环境修改；config.yaml 已被 .gitignore 忽略。
+
+server:
+  addr: ":8080"
+
+database:
+  host: "127.0.0.1"
+  port: "3306"
+  user: "root"
+  password: ""
+  name: "chain"
+
+auth:
+  # 登录令牌签名密钥，生产环境请改成随机长字符串
+  secret: "dev-secret-change-me"

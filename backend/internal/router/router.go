@@ -1,0 +1,49 @@
+package router
+
+import (
+	"chain/backend/internal/handler"
+	"chain/backend/internal/middleware"
+
+	"github.com/gin-gonic/gin"
+)
+
+// New creates the Gin engine with middleware and all routes registered.
+func New(h *handler.Handler, authSecret string) *gin.Engine {
+	r := gin.Default()
+	r.Use(middleware.CORS())
+
+	// Public endpoints.
+	r.GET("/api/health", h.Health)
+	r.GET("/api/hello", h.Hello)
+	r.POST("/api/auth/login", h.Login)
+
+	// Admin endpoints require a bearer token.
+	admin := r.Group("/api")
+	admin.Use(middleware.Auth(authSecret))
+	{
+		admin.GET("/stats", h.Stats)
+
+		admin.GET("/users", h.ListUsers)
+		admin.POST("/users", h.CreateUser)
+		admin.PUT("/users/:id", h.UpdateUser)
+		admin.DELETE("/users/:id", h.DeleteUser)
+
+		admin.GET("/wallets", h.ListWallets)
+		admin.POST("/wallets", h.CreateWallet)
+		admin.PUT("/wallets/:id", h.UpdateWallet)
+		admin.DELETE("/wallets/:id", h.DeleteWallet)
+
+		admin.GET("/nodes", h.ListNodes)
+		admin.POST("/nodes", h.CreateNode)
+		admin.PUT("/nodes/:id", h.UpdateNode)
+		admin.DELETE("/nodes/:id", h.DeleteNode)
+
+		admin.GET("/transfers", h.ListTransfers)
+		admin.POST("/transfers", h.CreateTransfer)
+
+		admin.GET("/receivers", h.ListReceivers)
+		admin.POST("/receivers", h.CreateReceiver)
+	}
+
+	return r
+}

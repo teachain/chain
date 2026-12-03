@@ -1,0 +1,123 @@
+package model
+
+import "time"
+
+// User 后台用户
+type User struct {
+	ID          uint       `xorm:"pk autoincr" json:"id"`
+	Username    string     `xorm:"varchar(64) notnull unique" json:"username"`
+	Password    string     `xorm:"varchar(128) notnull" json:"-"`
+	LastLoginAt *time.Time `xorm:"datetime" json:"lastLoginAt"` // 最近一次登录时间
+	CreatedAt   time.Time  `xorm:"created datetime" json:"createdAt"`
+	UpdatedAt   time.Time  `xorm:"updated datetime" json:"updatedAt"`
+}
+
+// Wallet 钱包
+type Wallet struct {
+	ID        uint      `xorm:"pk autoincr" json:"id"`
+	Name      string    `xorm:"varchar(128) notnull" json:"name"`     // 钱包名称
+	Address   string    `xorm:"varchar(128) notnull" json:"address"`  // 钱包地址
+	Keystore  string    `xorm:"text" json:"keystore"`                 // keystore 内容
+	CreatedAt time.Time `xorm:"created datetime" json:"createdAt"`
+	UpdatedAt time.Time `xorm:"updated datetime" json:"updatedAt"`
+}
+
+// Node 链节点
+type Node struct {
+	ID        uint      `xorm:"pk autoincr" json:"id"`
+	ChainID   string    `xorm:"varchar(64) notnull" json:"chainId"`  // 链的标志
+	ChainName string    `xorm:"varchar(64) notnull" json:"chainName"` // 链的名称
+	Endpoint  string    `xorm:"varchar(255) notnull" json:"endpoint"` // 节点地址
+	CreatedAt time.Time `xorm:"created datetime" json:"createdAt"`
+	UpdatedAt time.Time `xorm:"updated datetime" json:"updatedAt"`
+}
+
+// Transfer 转账记录
+type Transfer struct {
+	ID        uint      `xorm:"pk autoincr" json:"id"`
+	From      string    `xorm:"varchar(128) notnull 'from'" json:"from"`
+	To        string    `xorm:"varchar(128) notnull 'to'" json:"to"`
+	Value     string    `xorm:"varchar(78) notnull" json:"value"` // 大数值用字符串避免精度丢失
+	ChainName string    `xorm:"varchar(64) notnull" json:"chainName"`
+	CreatedAt time.Time `xorm:"created datetime" json:"createdAt"`
+}
+
+// Receiver 接收者记录
+type Receiver struct {
+	ID        uint      `xorm:"pk autoincr" json:"id"`
+	To        string    `xorm:"varchar(128) notnull 'to'" json:"to"` // 钱包地址
+	CreatedAt time.Time `xorm:"created datetime" json:"createdAt"`
+}
+
+// HealthResponse is the payload returned by GET /api/health.
+type HealthResponse struct {
+	Status string `json:"status"`
+	Time   string `json:"time"`
+}
+
+// HelloResponse is the payload returned by GET /api/hello.
+type HelloResponse struct {
+	Message string `json:"message"`
+}
+
+// Stats 仪表盘统计
+type Stats struct {
+	Users     int64 `json:"users"`
+	Wallets   int64 `json:"wallets"`
+	Nodes     int64 `json:"nodes"`
+	Transfers int64 `json:"transfers"`
+	Receivers int64 `json:"receivers"`
+}
+
+// PageResult 分页结果
+type PageResult[T any] struct {
+	Items    []T   `json:"items"`
+	Total    int64 `json:"total"`
+	Page     int   `json:"page"`
+	PageSize int   `json:"pageSize"`
+}
+
+// LoginRequest 登录请求
+type LoginRequest struct {
+	Username string `json:"username" binding:"required"`
+	Password string `json:"password" binding:"required"`
+}
+
+// LoginResponse 登录响应
+type LoginResponse struct {
+	Token string `json:"token"`
+	User  *User  `json:"user"`
+}
+
+// UserRequest 创建/更新用户请求；更新时 Password 为空表示不修改密码
+type UserRequest struct {
+	Username string `json:"username" binding:"required"`
+	Password string `json:"password"`
+}
+
+// WalletRequest 创建/更新钱包请求
+type WalletRequest struct {
+	Name     string `json:"name" binding:"required"`
+	Address  string `json:"address" binding:"required"`
+	Keystore string `json:"keystore"`
+}
+
+// NodeRequest 创建/更新节点请求
+type NodeRequest struct {
+	ChainID   string `json:"chainId" binding:"required"`
+	ChainName string `json:"chainName" binding:"required"`
+	Endpoint  string `json:"endpoint" binding:"required"`
+}
+
+// TransferRequest 创建转账记录请求
+type TransferRequest struct {
+	From      string `json:"from" binding:"required"`
+	To        string `json:"to" binding:"required"`
+	Value     string `json:"value" binding:"required"`
+	ChainName string `json:"chainName" binding:"required"`
+}
+
+// ReceiverRequest 创建接收者记录请求
+type ReceiverRequest struct {
+	To string `json:"to" binding:"required"`
+}
