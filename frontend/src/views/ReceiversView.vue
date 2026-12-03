@@ -1,0 +1,81 @@
+<script setup>
+import { onMounted, reactive, ref } from 'vue'
+import { ElMessage } from 'element-plus'
+import { receiverApi } from '../api'
+import { formatDateTime } from '../utils/format'
+
+const loading = ref(false)
+const rows = ref([])
+const total = ref(0)
+const query = reactive({ page: 1, pageSize: 10, keyword: '' })
+
+async function load() {
+  loading.value = true
+  try {
+    const data = await receiverApi.list({ ...query })
+    rows.value = data.items || []
+    total.value = data.total
+  } catch (err) {
+    ElMessage.error(err.message)
+  } finally {
+    loading.value = false
+  }
+}
+
+function search() {
+  query.page = 1
+  load()
+}
+
+onMounted(load)
+</script>
+
+<template>
+  <el-card shadow="never">
+    <div class="toolbar">
+      <el-input
+        v-model="query.keyword"
+        placeholder="按钱包地址搜索"
+        clearable
+        style="width: 260px"
+        @keyup.enter="search"
+        @clear="search"
+      />
+      <el-button type="primary" @click="search">搜索</el-button>
+    </div>
+
+    <el-table v-loading="loading" :data="rows" stripe>
+      <el-table-column prop="id" label="ID" width="70" />
+      <el-table-column prop="to" label="钱包地址" min-width="300" show-overflow-tooltip />
+      <el-table-column label="创建时间" min-width="170">
+        <template #default="{ row }">{{ formatDateTime(row.createdAt) }}</template>
+      </el-table-column>
+    </el-table>
+
+    <div class="pager">
+      <el-pagination
+        v-model:current-page="query.page"
+        v-model:page-size="query.pageSize"
+        :total="total"
+        :page-sizes="[10, 20, 50]"
+        layout="total, sizes, prev, pager, next"
+        @current-change="load"
+        @size-change="search"
+      />
+    </div>
+  </el-card>
+</template>
+
+<style scoped>
+.toolbar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.pager {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+</style>

@@ -1,0 +1,5 @@
+# 会话记录等工具生成文件
+convos/
+
+# macOS
+.DS_Store
