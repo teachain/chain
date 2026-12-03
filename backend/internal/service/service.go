@@ -24,9 +24,9 @@ func NewServices(repos *repository.Repositories, authSecret string) *Services {
 		Auth:      NewAuthService(users, authSecret),
 		Stats:     NewStatsService(repos),
 		Users:     users,
-		Wallets:   NewWalletService(repos.Wallets),
+		Wallets:   NewWalletService(repos.Wallets, repos.Nodes),
 		Nodes:     NewNodeService(repos.Nodes),
-		Transfers: NewTransferService(repos.Transfers),
+		Transfers: NewTransferService(repos.Transfers, repos.Wallets, repos.Nodes, repos.Receivers),
 		Receivers: NewReceiverService(repos.Receivers),
 	}
 }

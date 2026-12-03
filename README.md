@@ -12,6 +12,7 @@
 - 用户管理：用户名、密码（bcrypt 加密）、最近一次登录时间
 - 钱包管理：钱包名称、钱包地址、keystore 内容
 - 节点管理：链的标志、链的名称、endpoint
+- **发起转账（真实上链）**：选择节点 + 发送者钱包 + 接收地址（选钱包或手动输入）+ 数量，输入钱包 keystore 密码解锁后签名广播；成功后写入转账记录（含交易哈希），接收地址自动记入接收者记录。EVM 兼容链（keystore 为 Web3 标准格式）
 - 转账记录 / 接收者记录：只读列表 + 搜索分页
 
 ## 数据库
@@ -101,6 +102,8 @@ npm run dev     # http://localhost:5173，/api 代理到 :8080
 | GET/POST | `/api/nodes` | 节点列表 / 新建 |
 | PUT/DELETE | `/api/nodes/:id` | 修改 / 删除节点 |
 | GET | `/api/transfers` | 转账记录列表 |
+| POST | `/api/transfers/send` | 真实上链转账（keystore 解密签名广播） |
+| GET | `/api/wallets/:id/balance` | 钱包链上余额（?nodeId= 指定节点） |
 | GET | `/api/receivers` | 接收者记录列表 |
 
 除 health/login 外均需 `Authorization: Bearer <token>`。

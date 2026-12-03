@@ -3,6 +3,7 @@ package handler
 import (
 	"errors"
 	"net/http"
+	"strconv"
 
 	"chain/backend/internal/model"
 	"chain/backend/internal/repository"
@@ -81,4 +82,28 @@ func (h *Handler) DeleteWallet(c *gin.Context) {
 		return
 	}
 	response.OK(c, gin.H{"deleted": true})
+}
+
+// WalletBalance handles GET /api/wallets/:id/balance?nodeId=1.
+func (h *Handler) WalletBalance(c *gin.Context) {
+	id, err := pathID(c)
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	nodeID, err := strconv.ParseUint(c.Query("nodeId"), 10, 64)
+	if err != nil || nodeID == 0 {
+		response.Error(c, http.StatusBadRequest, "无效的节点 ID")
+		return
+	}
+	balance, err := h.svc.Wallets.Balance(id, uint(nodeID))
+	if errors.Is(err, repository.ErrNotFound) {
+		response.Error(c, http.StatusNotFound, "钱包或节点不存在")
+		return
+	}
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	response.OK(c, gin.H{"balance": balance})
 }

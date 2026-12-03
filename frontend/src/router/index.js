@@ -8,6 +8,7 @@ import UsersView from '../views/UsersView.vue'
 import WalletsView from '../views/WalletsView.vue'
 import NodesView from '../views/NodesView.vue'
 import TransfersView from '../views/TransfersView.vue'
+import SendTransferView from '../views/SendTransferView.vue'
 import ReceiversView from '../views/ReceiversView.vue'
 
 const router = createRouter({
@@ -48,6 +49,12 @@ const router = createRouter({
           name: 'transfers',
           component: TransfersView,
           meta: { title: '转账记录' },
+        },
+        {
+          path: 'transfers/send',
+          name: 'transfers-send',
+          component: SendTransferView,
+          meta: { title: '发起转账' },
         },
         {
           path: 'receivers',

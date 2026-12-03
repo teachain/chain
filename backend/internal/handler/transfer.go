@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"net/http"
 
 	"chain/backend/internal/model"
@@ -33,6 +34,25 @@ func (h *Handler) CreateTransfer(c *gin.Context) {
 		return
 	}
 	t, err := h.svc.Transfers.Create(req)
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	response.OK(c, t)
+}
+
+// SendTransfer handles POST /api/transfers/send（真实上链转账）.
+func (h *Handler) SendTransfer(c *gin.Context) {
+	var req model.SendTransferRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	t, err := h.svc.Transfers.Send(req)
+	if errors.Is(err, repository.ErrNotFound) {
+		response.Error(c, http.StatusNotFound, "钱包或节点不存在")
+		return
+	}
 	if err != nil {
 		response.Error(c, http.StatusBadRequest, err.Error())
 		return

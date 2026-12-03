@@ -7,12 +7,13 @@ import (
 
 // WalletService implements wallet business logic.
 type WalletService struct {
-	repo *repository.WalletRepository
+	repo  *repository.WalletRepository
+	nodes *repository.NodeRepository
 }
 
 // NewWalletService creates a WalletService.
-func NewWalletService(repo *repository.WalletRepository) *WalletService {
-	return &WalletService{repo: repo}
+func NewWalletService(repo *repository.WalletRepository, nodes *repository.NodeRepository) *WalletService {
+	return &WalletService{repo: repo, nodes: nodes}
 }
 
 // List returns a page of wallets.
@@ -56,4 +57,17 @@ func (s *WalletService) Update(id uint, req model.WalletRequest) (*model.Wallet,
 // Delete removes a wallet by ID.
 func (s *WalletService) Delete(id uint) error {
 	return s.repo.Delete(id)
+}
+
+// Balance 查询钱包在指定节点上的原生币余额，返回 ETH 数量字符串。
+func (s *WalletService) Balance(walletID, nodeID uint) (string, error) {
+	w, err := s.repo.GetByID(walletID)
+	if err != nil {
+		return "", err
+	}
+	n, err := s.nodes.GetByID(nodeID)
+	if err != nil {
+		return "", err
+	}
+	return chainBalance(w.Address, n.Endpoint)
 }

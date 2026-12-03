@@ -36,6 +36,7 @@ func New(h *handler.Handler, authSecret string) *gin.Engine {
 		admin.POST("/wallets", h.CreateWallet)
 		admin.PUT("/wallets/:id", h.UpdateWallet)
 		admin.DELETE("/wallets/:id", h.DeleteWallet)
+		admin.GET("/wallets/:id/balance", h.WalletBalance)
 
 		admin.GET("/nodes", h.ListNodes)
 		admin.POST("/nodes", h.CreateNode)
@@ -44,6 +45,7 @@ func New(h *handler.Handler, authSecret string) *gin.Engine {
 
 		admin.GET("/transfers", h.ListTransfers)
 		admin.POST("/transfers", h.CreateTransfer)
+		admin.POST("/transfers/send", h.SendTransfer)
 
 		admin.GET("/receivers", h.ListReceivers)
 		admin.POST("/receivers", h.CreateReceiver)

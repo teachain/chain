@@ -48,8 +48,14 @@ onMounted(load)
       <el-table-column prop="id" label="ID" width="70" />
       <el-table-column prop="from" label="From" min-width="240" show-overflow-tooltip />
       <el-table-column prop="to" label="To" min-width="240" show-overflow-tooltip />
-      <el-table-column prop="value" label="Value" min-width="180" show-overflow-tooltip />
+      <el-table-column prop="value" label="数量（wei）" min-width="180" show-overflow-tooltip />
       <el-table-column prop="chainName" label="链名称" min-width="130" />
+      <el-table-column label="交易哈希" min-width="200" show-overflow-tooltip>
+        <template #default="{ row }">
+          <span v-if="row.txHash" class="txhash">{{ truncate(row.txHash, 20) }}</span>
+          <span v-else class="txhash-none">—</span>
+        </template>
+      </el-table-column>
       <el-table-column label="创建时间" min-width="170">
         <template #default="{ row }">{{ formatDateTime(row.createdAt) }}</template>
       </el-table-column>
@@ -80,5 +86,14 @@ onMounted(load)
   display: flex;
   justify-content: flex-end;
   margin-top: 16px;
+}
+
+.txhash {
+  font-family: monospace;
+  font-size: 12px;
+}
+
+.txhash-none {
+  color: #c0c4cc;
 }
 </style>

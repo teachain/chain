@@ -37,8 +37,9 @@ type Transfer struct {
 	ID        uint      `xorm:"pk autoincr" json:"id"`
 	From      string    `xorm:"varchar(128) notnull 'from'" json:"from"`
 	To        string    `xorm:"varchar(128) notnull 'to'" json:"to"`
-	Value     string    `xorm:"varchar(78) notnull" json:"value"` // 大数值用字符串避免精度丢失
+	Value     string    `xorm:"varchar(78) notnull" json:"value"` // wei（大数值用字符串避免精度丢失）
 	ChainName string    `xorm:"varchar(64) notnull" json:"chainName"`
+	TxHash    string    `xorm:"varchar(128)" json:"txHash"` // 链上交易哈希（链上转账才有）
 	CreatedAt time.Time `xorm:"created datetime" json:"createdAt"`
 }
 
@@ -115,6 +116,15 @@ type TransferRequest struct {
 	To        string `json:"to" binding:"required"`
 	Value     string `json:"value" binding:"required"`
 	ChainName string `json:"chainName" binding:"required"`
+}
+
+// SendTransferRequest 真实上链转账请求
+type SendTransferRequest struct {
+	WalletID uint   `json:"walletId" binding:"required"` // 发送者钱包
+	NodeID   uint   `json:"nodeId" binding:"required"`   // 链节点（决定链与 RPC endpoint）
+	To       string `json:"to" binding:"required"`       // 接收地址
+	Value    string `json:"value" binding:"required"`    // 数量（ETH 人类可读单位，如 0.001）
+	Password string `json:"password" binding:"required"` // 发送者钱包 keystore 解密密码
 }
 
 // ReceiverRequest 创建接收者记录请求

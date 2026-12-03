@@ -37,6 +37,11 @@ func (r *ReceiverRepository) Create(rc *model.Receiver) error {
 	return err
 }
 
+// ExistsByAddress reports whether a receiver record with the address exists.
+func (r *ReceiverRepository) ExistsByAddress(address string) (bool, error) {
+	return r.engine.Where("`to` = ?", address).Exist(new(model.Receiver))
+}
+
 // Count returns the total number of receivers.
 func (r *ReceiverRepository) Count() (int64, error) {
 	return r.engine.Count(new(model.Receiver))
