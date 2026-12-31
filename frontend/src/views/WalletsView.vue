@@ -10,16 +10,19 @@ const total = ref(0)
 const query = reactive({ page: 1, pageSize: 10, keyword: '' })
 
 const dialog = reactive({ visible: false, mode: 'create', id: null })
-const createTab = ref('generate') // generate=生成新钱包, import=导入 keystore
+const createTab = ref('generate') // generate=生成新钱包, import=导入 keystore, privateKey=导入私钥
 const generating = ref(false)
+const importing = ref(false)
 const form = reactive({
   name: '',
-  // 生成
+  // 生成 / 导入私钥
   password: '',
   confirmPassword: '',
   // 导入 / 编辑
   address: '',
   keystore: '',
+  // 导入私钥
+  privateKey: '',
 })
 
 async function load() {
@@ -49,6 +52,7 @@ function openCreate() {
   form.confirmPassword = ''
   form.address = ''
   form.keystore = ''
+  form.privateKey = ''
   dialog.visible = true
 }
 
@@ -102,6 +106,40 @@ async function submit() {
       ElMessage.error(err.message)
     } finally {
       generating.value = false
+    }
+    return
+  }
+
+  // 导入私钥
+  if (createTab.value === 'privateKey') {
+    if (!form.name) return ElMessage.warning('请输入钱包名称')
+    if (!form.privateKey.trim()) return ElMessage.warning('请输入私钥')
+    if (form.password.length < 8) return ElMessage.warning('密码长度至少 8 位')
+    if (form.password !== form.confirmPassword) return ElMessage.warning('两次输入的密码不一致')
+    importing.value = true
+    try {
+      const w = await walletApi.importPrivateKey({
+        name: form.name,
+        privateKey: form.privateKey.trim(),
+        password: form.password,
+      })
+      dialog.visible = false
+      await load()
+      try {
+        await ElMessageBox.confirm(
+          `钱包地址：${w.address}\n请牢记钱包密码，丢失后无法使用该钱包转账。`,
+          '钱包导入成功',
+          { confirmButtonText: '复制地址', cancelButtonText: '关闭', type: 'success' }
+        )
+        navigator.clipboard?.writeText(w.address).catch(() => {})
+        ElMessage.success('地址已复制')
+      } catch {
+        // 用户关闭弹窗
+      }
+    } catch (err) {
+      ElMessage.error(err.message)
+    } finally {
+      importing.value = false
     }
     return
   }
@@ -238,6 +276,44 @@ onMounted(load)
           </el-form-item>
         </el-form>
       </el-tab-pane>
+
+      <el-tab-pane label="导入私钥" name="privateKey">
+        <el-form label-width="90px">
+          <el-form-item label="钱包名称">
+            <el-input v-model="form.name" placeholder="请输入钱包名称" />
+          </el-form-item>
+          <el-form-item label="私钥">
+            <el-input
+              v-model="form.privateKey"
+              type="password"
+              show-password
+              placeholder="64 位十六进制字符串，可带 0x 前缀"
+            />
+          </el-form-item>
+          <el-form-item label="密码">
+            <el-input
+              v-model="form.password"
+              type="password"
+              show-password
+              placeholder="至少 8 位，用于加密 keystore"
+            />
+          </el-form-item>
+          <el-form-item label="确认密码">
+            <el-input
+              v-model="form.confirmPassword"
+              type="password"
+              show-password
+              placeholder="再次输入密码"
+              @keyup.enter="submit"
+            />
+          </el-form-item>
+          <el-alert
+            type="warning"
+            :closable="false"
+            title="私钥将用密码加密为 keystore 存储，不会明文保存；地址由私钥自动推导。密码丢失将无法使用该钱包转账，请务必牢记。"
+          />
+        </el-form>
+      </el-tab-pane>
     </el-tabs>
 
     <el-form v-else label-width="90px">
@@ -261,6 +337,14 @@ onMounted(load)
         @click="submit"
       >
         生成钱包
+      </el-button>
+      <el-button
+        v-else-if="dialog.mode === 'create' && createTab === 'privateKey'"
+        type="primary"
+        :loading="importing"
+        @click="submit"
+      >
+        导入钱包
       </el-button>
       <el-button v-else type="primary" @click="submit">确定</el-button>
     </template>

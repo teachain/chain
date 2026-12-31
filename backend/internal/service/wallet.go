@@ -1,7 +1,9 @@
 package service
 
 import (
+	"crypto/ecdsa"
 	"errors"
+	"strings"
 
 	"chain/backend/internal/model"
 	"chain/backend/internal/repository"
@@ -44,6 +46,21 @@ func (s *WalletService) Create(req model.WalletRequest) (*model.Wallet, error) {
 	return w, nil
 }
 
+// parsePrivateKey 解析用户输入的私钥字符串（兼容 0x 前缀与首尾空白）。
+func parsePrivateKey(s string) (*ecdsa.PrivateKey, error) {
+	hexKey := strings.TrimSpace(s)
+	hexKey = strings.TrimPrefix(strings.TrimPrefix(hexKey, "0x"), "0X")
+	hexKey = strings.TrimSpace(hexKey)
+	if hexKey == "" {
+		return nil, errors.New("请输入私钥")
+	}
+	pk, err := crypto.HexToECDSA(hexKey)
+	if err != nil {
+		return nil, errors.New("私钥格式不正确：应为 64 位十六进制字符（可带 0x 前缀）")
+	}
+	return pk, nil
+}
+
 // Generate 生成新钱包（Ethereum 格式）：随机私钥 -> keystore（用户密码加密）-> 落库。
 func (s *WalletService) Generate(req model.GenerateWalletRequest) (*model.Wallet, error) {
 	if len(req.Password) < 8 {
@@ -54,6 +71,41 @@ func (s *WalletService) Generate(req model.GenerateWalletRequest) (*model.Wallet
 		return nil, errors.New("生成私钥失败：" + err.Error())
 	}
 	addr := crypto.PubkeyToAddress(pk.PublicKey)
+	data, err := keystore.EncryptKey(
+		&keystore.Key{Address: addr, PrivateKey: pk},
+		req.Password,
+		keystore.StandardScryptN,
+		keystore.StandardScryptP,
+	)
+	if err != nil {
+		return nil, errors.New("加密 keystore 失败：" + err.Error())
+	}
+	w := &model.Wallet{
+		Name:     req.Name,
+		Address:  addr.Hex(), // EIP-55 校验和格式
+		Keystore: string(data),
+	}
+	if err := s.repo.Create(w); err != nil {
+		return nil, err
+	}
+	return w, nil
+}
+
+// ImportPrivateKey 导入私钥钱包：解析私钥 -> 推导地址（拒绝重复导入）-> keystore（密码加密）-> 落库。
+func (s *WalletService) ImportPrivateKey(req model.ImportPrivateKeyRequest) (*model.Wallet, error) {
+	if len(req.Password) < 8 {
+		return nil, errors.New("密码长度至少 8 位")
+	}
+	pk, err := parsePrivateKey(req.PrivateKey)
+	if err != nil {
+		return nil, err
+	}
+	addr := crypto.PubkeyToAddress(pk.PublicKey)
+	if _, err := s.repo.GetByAddress(addr.Hex()); err == nil {
+		return nil, errors.New("该地址已存在于钱包列表，请勿重复导入")
+	} else if !errors.Is(err, repository.ErrNotFound) {
+		return nil, err
+	}
 	data, err := keystore.EncryptKey(
 		&keystore.Key{Address: addr, PrivateKey: pk},
 		req.Password,

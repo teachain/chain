@@ -3,6 +3,8 @@ package repository
 import (
 	"chain/backend/internal/model"
 
+	"strings"
+
 	"xorm.io/xorm"
 )
 
@@ -35,6 +37,19 @@ func (r *WalletRepository) List(q PageQuery) ([]model.Wallet, int64, error) {
 func (r *WalletRepository) GetByID(id uint) (*model.Wallet, error) {
 	w := new(model.Wallet)
 	has, err := r.engine.ID(id).Get(w)
+	if err != nil {
+		return nil, err
+	}
+	if !has {
+		return nil, ErrNotFound
+	}
+	return w, nil
+}
+
+// GetByAddress returns the wallet with the given address（地址不区分大小写比较）.
+func (r *WalletRepository) GetByAddress(address string) (*model.Wallet, error) {
+	w := new(model.Wallet)
+	has, err := r.engine.Where("LOWER(address) = ?", strings.ToLower(address)).Get(w)
 	if err != nil {
 		return nil, err
 	}

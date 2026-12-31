@@ -58,6 +58,21 @@ func (h *Handler) GenerateWallet(c *gin.Context) {
 	response.OK(c, w)
 }
 
+// ImportPrivateKey handles POST /api/wallets/import-private-key（导入私钥钱包）.
+func (h *Handler) ImportPrivateKey(c *gin.Context) {
+	var req model.ImportPrivateKeyRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.Error(c, http.StatusBadRequest, "请输入钱包名称、私钥和密码")
+		return
+	}
+	w, err := h.svc.Wallets.ImportPrivateKey(req)
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, err.Error())
+		return
+	}
+	response.OK(c, w)
+}
+
 // UpdateWallet handles PUT /api/wallets/:id.
 func (h *Handler) UpdateWallet(c *gin.Context) {
 	id, err := pathID(c)

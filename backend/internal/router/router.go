@@ -37,6 +37,7 @@ func New(h *handler.Handler, authSecret string) *gin.Engine {
 		admin.GET("/wallets", h.ListWallets)
 		admin.POST("/wallets", h.CreateWallet)
 		admin.POST("/wallets/generate", h.GenerateWallet)
+		admin.POST("/wallets/import-private-key", h.ImportPrivateKey)
 		admin.PUT("/wallets/:id", h.UpdateWallet)
 		admin.DELETE("/wallets/:id", h.DeleteWallet)
 		admin.GET("/wallets/:id/balance", h.WalletBalance)

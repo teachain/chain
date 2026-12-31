@@ -145,6 +145,13 @@ type GenerateWalletRequest struct {
 	Password string `json:"password" binding:"required"`
 }
 
+// ImportPrivateKeyRequest 导入私钥钱包请求（私钥用密码加密为 keystore 存储，不落明文）
+type ImportPrivateKeyRequest struct {
+	Name       string `json:"name" binding:"required"`
+	PrivateKey string `json:"privateKey" binding:"required"`
+	Password   string `json:"password" binding:"required"`
+}
+
 // TxDetail 链上交易详情
 type TxDetail struct {
 	Hash        string `json:"hash"`
