@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Search, CopyDocument } from '@element-plus/icons-vue'
+import { Search, CopyDocument, Coin } from '@element-plus/icons-vue'
 import { chainApi, nodeApi, walletApi } from '../api'
 import { truncate } from '../utils/format'
 

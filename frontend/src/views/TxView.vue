@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Search, CopyDocument } from '@element-plus/icons-vue'
+import { Search, CopyDocument, Document } from '@element-plus/icons-vue'
 import { chainApi, nodeApi } from '../api'
 
 const nodes = ref([])

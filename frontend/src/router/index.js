@@ -2,16 +2,6 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 
 import AdminLayout from '../components/AdminLayout.vue'
-import LoginView from '../views/LoginView.vue'
-import DashboardView from '../views/DashboardView.vue'
-import UsersView from '../views/UsersView.vue'
-import WalletsView from '../views/WalletsView.vue'
-import NodesView from '../views/NodesView.vue'
-import BalanceView from '../views/BalanceView.vue'
-import TxView from '../views/TxView.vue'
-import TransfersView from '../views/TransfersView.vue'
-import SendTransferView from '../views/SendTransferView.vue'
-import ReceiversView from '../views/ReceiversView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -25,55 +15,55 @@ const router = createRouter({
         {
           path: 'dashboard',
           name: 'dashboard',
-          component: DashboardView,
+          component: () => import('../views/DashboardView.vue'),
           meta: { title: '仪表盘' },
         },
         {
           path: 'users',
           name: 'users',
-          component: UsersView,
+          component: () => import('../views/UsersView.vue'),
           meta: { title: '用户管理' },
         },
         {
           path: 'wallets',
           name: 'wallets',
-          component: WalletsView,
+          component: () => import('../views/WalletsView.vue'),
           meta: { title: '钱包管理' },
         },
         {
           path: 'nodes',
           name: 'nodes',
-          component: NodesView,
+          component: () => import('../views/NodesView.vue'),
           meta: { title: '节点管理' },
         },
         {
           path: 'balance',
           name: 'balance',
-          component: BalanceView,
+          component: () => import('../views/BalanceView.vue'),
           meta: { title: '余额查询' },
         },
         {
           path: 'tx',
           name: 'tx',
-          component: TxView,
+          component: () => import('../views/TxView.vue'),
           meta: { title: '交易查询' },
         },
         {
           path: 'transfers',
           name: 'transfers',
-          component: TransfersView,
+          component: () => import('../views/TransfersView.vue'),
           meta: { title: '转账记录' },
         },
         {
           path: 'transfers/send',
           name: 'transfers-send',
-          component: SendTransferView,
+          component: () => import('../views/SendTransferView.vue'),
           meta: { title: '发起转账' },
         },
         {
           path: 'receivers',
           name: 'receivers',
-          component: ReceiversView,
+          component: () => import('../views/ReceiversView.vue'),
           meta: { title: '接收记录' },
         },
       ],
@@ -81,7 +71,7 @@ const router = createRouter({
     {
       path: '/login',
       name: 'login',
-      component: LoginView,
+      component: () => import('../views/LoginView.vue'),
     },
     {
       path: '/:pathMatch(.*)*',

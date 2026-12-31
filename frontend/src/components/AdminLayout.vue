@@ -1,8 +1,11 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, markRaw } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { useAuthStore } from '../stores/auth'
+import {
+  ArrowDown, Coin, Collection, Connection, Document, Odometer, Position, Sort, User, Wallet,
+} from '@element-plus/icons-vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -12,15 +15,15 @@ const activeMenu = computed(() => route.path)
 const pageTitle = computed(() => route.meta.title || '')
 
 const menus = [
-  { path: '/dashboard', label: '仪表盘', icon: 'Odometer' },
-  { path: '/users', label: '用户管理', icon: 'User' },
-  { path: '/wallets', label: '钱包管理', icon: 'Wallet' },
-  { path: '/nodes', label: '节点管理', icon: 'Connection' },
-  { path: '/balance', label: '余额查询', icon: 'Coin' },
-  { path: '/tx', label: '交易查询', icon: 'Document' },
-  { path: '/transfers/send', label: '发起转账', icon: 'Position' },
-  { path: '/transfers', label: '转账记录', icon: 'Sort' },
-  { path: '/receivers', label: '接收记录', icon: 'Collection' },
+  { path: '/dashboard', label: '仪表盘', icon: markRaw(Odometer) },
+  { path: '/users', label: '用户管理', icon: markRaw(User) },
+  { path: '/wallets', label: '钱包管理', icon: markRaw(Wallet) },
+  { path: '/nodes', label: '节点管理', icon: markRaw(Connection) },
+  { path: '/balance', label: '余额查询', icon: markRaw(Coin) },
+  { path: '/tx', label: '交易查询', icon: markRaw(Document) },
+  { path: '/transfers/send', label: '发起转账', icon: markRaw(Position) },
+  { path: '/transfers', label: '转账记录', icon: markRaw(Sort) },
+  { path: '/receivers', label: '接收记录', icon: markRaw(Collection) },
 ]
 
 async function logout() {

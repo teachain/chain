@@ -1,16 +1,17 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { markRaw, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { statsApi } from '../api'
+import { Collection, Connection, Odometer, Sort, User, Wallet } from '@element-plus/icons-vue'
 
 const stats = ref({ users: 0, wallets: 0, nodes: 0, transfers: 0, receivers: 0 })
 
 const cards = [
-  { key: 'users', label: '用户数', icon: 'User', color: '#409eff' },
-  { key: 'wallets', label: '钱包数', icon: 'Wallet', color: '#67c23a' },
-  { key: 'nodes', label: '节点数', icon: 'Connection', color: '#e6a23c' },
-  { key: 'transfers', label: '转账记录', icon: 'Sort', color: '#f56c6c' },
-  { key: 'receivers', label: '接收记录', icon: 'Collection', color: '#909399' },
+  { key: 'users', label: '用户数', icon: markRaw(User), color: '#409eff' },
+  { key: 'wallets', label: '钱包数', icon: markRaw(Wallet), color: '#67c23a' },
+  { key: 'nodes', label: '节点数', icon: markRaw(Connection), color: '#e6a23c' },
+  { key: 'transfers', label: '转账记录', icon: markRaw(Sort), color: '#f56c6c' },
+  { key: 'receivers', label: '接收记录', icon: markRaw(Collection), color: '#909399' },
 ]
 
 onMounted(async () => {
