@@ -18,7 +18,7 @@ func (h *Handler) ListTransfers(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, err.Error())
 		return
 	}
-	items, total, err := h.svc.Transfers.List(q)
+	items, total, err := h.svc.Transfers.List(userID(c), q)
 	if err != nil {
 		response.Error(c, http.StatusInternalServerError, err.Error())
 		return
@@ -33,7 +33,7 @@ func (h *Handler) CreateTransfer(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, err.Error())
 		return
 	}
-	t, err := h.svc.Transfers.Create(req)
+	t, err := h.svc.Transfers.Create(userID(c), req)
 	if err != nil {
 		response.Error(c, http.StatusBadRequest, err.Error())
 		return
@@ -48,7 +48,7 @@ func (h *Handler) SendTransfer(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, err.Error())
 		return
 	}
-	t, err := h.svc.Transfers.Send(req)
+	t, err := h.svc.Transfers.Send(userID(c), req)
 	if errors.Is(err, repository.ErrNotFound) {
 		response.Error(c, http.StatusNotFound, "钱包或节点不存在")
 		return

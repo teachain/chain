@@ -15,19 +15,27 @@ func NewNodeService(repo *repository.NodeRepository) *NodeService {
 	return &NodeService{repo: repo}
 }
 
-// List returns a page of nodes.
-func (s *NodeService) List(q repository.PageQuery) ([]model.Node, int64, error) {
-	return s.repo.List(q)
+// List returns a page of nodes owned by userID.
+func (s *NodeService) List(userID uint, q repository.PageQuery) ([]model.Node, int64, error) {
+	return s.repo.List(userID, q)
 }
 
-// Get returns a node by ID.
-func (s *NodeService) Get(id uint) (*model.Node, error) {
-	return s.repo.GetByID(id)
+// Get returns a node by ID if owned by userID.
+func (s *NodeService) Get(userID, id uint) (*model.Node, error) {
+	n, err := s.repo.GetByID(id)
+	if err != nil {
+		return nil, err
+	}
+	if err := ensureOwner(n.UserID, userID); err != nil {
+		return nil, err
+	}
+	return n, nil
 }
 
-// Create adds a node.
-func (s *NodeService) Create(req model.NodeRequest) (*model.Node, error) {
+// Create adds a node owned by userID.
+func (s *NodeService) Create(userID uint, req model.NodeRequest) (*model.Node, error) {
 	n := &model.Node{
+		UserID:    userID,
 		ChainID:   req.ChainID,
 		ChainName: req.ChainName,
 		Endpoint:  req.Endpoint,
@@ -38,10 +46,13 @@ func (s *NodeService) Create(req model.NodeRequest) (*model.Node, error) {
 	return n, nil
 }
 
-// Update modifies a node by ID.
-func (s *NodeService) Update(id uint, req model.NodeRequest) (*model.Node, error) {
+// Update modifies a node by ID if owned by userID.
+func (s *NodeService) Update(userID, id uint, req model.NodeRequest) (*model.Node, error) {
 	n, err := s.repo.GetByID(id)
 	if err != nil {
+		return nil, err
+	}
+	if err := ensureOwner(n.UserID, userID); err != nil {
 		return nil, err
 	}
 	n.ChainID = req.ChainID
@@ -53,15 +64,25 @@ func (s *NodeService) Update(id uint, req model.NodeRequest) (*model.Node, error
 	return n, nil
 }
 
-// Delete removes a node by ID.
-func (s *NodeService) Delete(id uint) error {
+// Delete removes a node by ID if owned by userID.
+func (s *NodeService) Delete(userID, id uint) error {
+	n, err := s.repo.GetByID(id)
+	if err != nil {
+		return err
+	}
+	if err := ensureOwner(n.UserID, userID); err != nil {
+		return err
+	}
 	return s.repo.Delete(id)
 }
 
-// TxDetail 查询链上交易详情。
-func (s *NodeService) TxDetail(hash string, nodeID uint) (*model.TxDetail, error) {
+// TxDetail 查询链上交易详情（节点须属于 userID）。
+func (s *NodeService) TxDetail(userID uint, hash string, nodeID uint) (*model.TxDetail, error) {
 	n, err := s.repo.GetByID(nodeID)
 	if err != nil {
+		return nil, err
+	}
+	if err := ensureOwner(n.UserID, userID); err != nil {
 		return nil, err
 	}
 	return txDetail(hash, n.Endpoint)

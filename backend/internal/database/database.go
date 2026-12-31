@@ -41,7 +41,32 @@ func New(cfg config.DatabaseConfig) (*xorm.Engine, error) {
 	if err := seed(engine); err != nil {
 		return nil, fmt.Errorf("seed: %w", err)
 	}
+
+	if err := migrateOwnership(engine); err != nil {
+		return nil, fmt.Errorf("migrate ownership: %w", err)
+	}
 	return engine, nil
+}
+
+// migrateOwnership 数据隔离升级：把无归属（user_id=0）的存量钱包/节点/转账
+// 全部划给最早的账户（首个引入数据隔离前的数据视为 admin 所有）。
+func migrateOwnership(engine *xorm.Engine) error {
+	first := new(model.User)
+	has, err := engine.Asc("id").Get(first)
+	if err != nil {
+		return err
+	}
+	if !has {
+		return nil
+	}
+	for _, table := range []string{"wallet", "node", "transfer"} {
+		if _, err := engine.Exec(
+			fmt.Sprintf("UPDATE `%s` SET user_id = ? WHERE user_id = 0", table), first.ID,
+		); err != nil {
+			return fmt.Errorf("backfill %s: %w", table, err)
+		}
+	}
+	return nil
 }
 
 // seed inserts the initial admin account and demo rows on first run.

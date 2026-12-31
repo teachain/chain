@@ -18,16 +18,17 @@ func NewWalletRepository(engine *xorm.Engine) *WalletRepository {
 	return &WalletRepository{engine: engine}
 }
 
-// List returns a page of wallets matching the keyword, plus the total count.
-func (r *WalletRepository) List(q PageQuery) ([]model.Wallet, int64, error) {
+// List returns a page of wallets owned by userID, matching the keyword.
+func (r *WalletRepository) List(userID uint, q PageQuery) ([]model.Wallet, int64, error) {
 	offset, limit := q.normalize()
 	filter := "%" + q.Keyword + "%"
-	total, err := r.engine.Where("name LIKE ? OR address LIKE ?", filter, filter).Count(new(model.Wallet))
+	scope := r.engine.Where("user_id = ? AND (name LIKE ? OR address LIKE ?)", userID, filter, filter)
+	total, err := scope.Count(new(model.Wallet))
 	if err != nil {
 		return nil, 0, err
 	}
 	var wallets []model.Wallet
-	if err := r.engine.Where("name LIKE ? OR address LIKE ?", filter, filter).Desc("id").Limit(limit, offset).Find(&wallets); err != nil {
+	if err := scope.Desc("id").Limit(limit, offset).Find(&wallets); err != nil {
 		return nil, 0, err
 	}
 	return wallets, total, nil
@@ -46,10 +47,10 @@ func (r *WalletRepository) GetByID(id uint) (*model.Wallet, error) {
 	return w, nil
 }
 
-// GetByAddress returns the wallet with the given address（地址不区分大小写比较）.
-func (r *WalletRepository) GetByAddress(address string) (*model.Wallet, error) {
+// GetByAddress returns the wallet with the given address owned by userID（地址不区分大小写比较）.
+func (r *WalletRepository) GetByAddress(userID uint, address string) (*model.Wallet, error) {
 	w := new(model.Wallet)
-	has, err := r.engine.Where("LOWER(address) = ?", strings.ToLower(address)).Get(w)
+	has, err := r.engine.Where("user_id = ? AND LOWER(address) = ?", userID, strings.ToLower(address)).Get(w)
 	if err != nil {
 		return nil, err
 	}
@@ -83,7 +84,7 @@ func (r *WalletRepository) Delete(id uint) error {
 	return nil
 }
 
-// Count returns the total number of wallets.
-func (r *WalletRepository) Count() (int64, error) {
-	return r.engine.Count(new(model.Wallet))
+// Count returns the number of wallets owned by userID.
+func (r *WalletRepository) Count(userID uint) (int64, error) {
+	return r.engine.Where("user_id = ?", userID).Count(new(model.Wallet))
 }

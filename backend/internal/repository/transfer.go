@@ -18,20 +18,18 @@ func NewTransferRepository(engine *xorm.Engine) *TransferRepository {
 	return &TransferRepository{engine: engine}
 }
 
-// List returns a page of transfers matching the keyword, plus the total count.
-func (r *TransferRepository) List(q PageQuery) ([]model.Transfer, int64, error) {
+// List returns a page of transfers owned by userID, matching the keyword.
+func (r *TransferRepository) List(userID uint, q PageQuery) ([]model.Transfer, int64, error) {
 	offset, limit := q.normalize()
 	filter := "%" + q.Keyword + "%"
-	total, err := r.engine.
-		Where("`from` LIKE ? OR `to` LIKE ? OR chain_name LIKE ?", filter, filter, filter).
-		Count(new(model.Transfer))
+	scope := r.engine.Where("user_id = ? AND (`from` LIKE ? OR `to` LIKE ? OR chain_name LIKE ?)",
+		userID, filter, filter, filter)
+	total, err := scope.Count(new(model.Transfer))
 	if err != nil {
 		return nil, 0, err
 	}
 	var transfers []model.Transfer
-	if err := r.engine.
-		Where("`from` LIKE ? OR `to` LIKE ? OR chain_name LIKE ?", filter, filter, filter).
-		Desc("id").Limit(limit, offset).Find(&transfers); err != nil {
+	if err := scope.Desc("id").Limit(limit, offset).Find(&transfers); err != nil {
 		return nil, 0, err
 	}
 	return transfers, total, nil
@@ -43,9 +41,9 @@ func (r *TransferRepository) Create(t *model.Transfer) error {
 	return err
 }
 
-// Count returns the total number of transfers.
-func (r *TransferRepository) Count() (int64, error) {
-	return r.engine.Count(new(model.Transfer))
+// Count returns the number of transfers owned by userID.
+func (r *TransferRepository) Count(userID uint) (int64, error) {
+	return r.engine.Where("user_id = ?", userID).Count(new(model.Transfer))
 }
 
 // UpdateConfirm 回填确认结果：状态、上链时间与确认耗时。

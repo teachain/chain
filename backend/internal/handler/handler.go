@@ -30,6 +30,16 @@ func pathID(c *gin.Context) (uint, error) {
 	return uint(id), nil
 }
 
+// userID 返回认证中间件注入的当前登录用户 ID。
+func userID(c *gin.Context) uint {
+	if v, ok := c.Get("userID"); ok {
+		if id, ok := v.(uint); ok {
+			return id
+		}
+	}
+	return 0
+}
+
 // pageResult wraps list results with normalized pagination metadata.
 func pageResult[T any](q repository.PageQuery, items []T, total int64) model.PageResult[T] {
 	page, pageSize := q.Page, q.PageSize

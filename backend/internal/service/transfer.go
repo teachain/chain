@@ -30,14 +30,15 @@ func NewTransferService(
 	return &TransferService{repo: repo, wallets: wallets, nodes: nodes, receivers: receivers}
 }
 
-// List returns a page of transfers.
-func (s *TransferService) List(q repository.PageQuery) ([]model.Transfer, int64, error) {
-	return s.repo.List(q)
+// List returns a page of transfers owned by userID.
+func (s *TransferService) List(userID uint, q repository.PageQuery) ([]model.Transfer, int64, error) {
+	return s.repo.List(userID, q)
 }
 
 // Create inserts a new transfer record (手动录入，无链上交易).
-func (s *TransferService) Create(req model.TransferRequest) (*model.Transfer, error) {
+func (s *TransferService) Create(userID uint, req model.TransferRequest) (*model.Transfer, error) {
 	t := &model.Transfer{
+		UserID:    userID,
 		From:      req.From,
 		To:        req.To,
 		Value:     req.Value,
@@ -52,13 +53,20 @@ func (s *TransferService) Create(req model.TransferRequest) (*model.Transfer, er
 
 // Send 发起真实上链转账：解密发送者钱包 -> 签名广播 -> 记录转账（含发起时间），
 // 后台异步跟踪确认并回填上链时间与确认耗时；接收地址自动记入接收者记录。
-func (s *TransferService) Send(req model.SendTransferRequest) (*model.Transfer, error) {
+// 钱包与节点必须属于 userID，校验在访问链上之前完成。
+func (s *TransferService) Send(userID uint, req model.SendTransferRequest) (*model.Transfer, error) {
 	w, err := s.wallets.GetByID(req.WalletID)
 	if err != nil {
 		return nil, err
 	}
+	if err := ensureOwner(w.UserID, userID); err != nil {
+		return nil, err
+	}
 	n, err := s.nodes.GetByID(req.NodeID)
 	if err != nil {
+		return nil, err
+	}
+	if err := ensureOwner(n.UserID, userID); err != nil {
 		return nil, err
 	}
 

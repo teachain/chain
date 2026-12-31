@@ -23,19 +23,35 @@ func NewWalletService(repo *repository.WalletRepository, nodes *repository.NodeR
 	return &WalletService{repo: repo, nodes: nodes}
 }
 
-// List returns a page of wallets.
-func (s *WalletService) List(q repository.PageQuery) ([]model.Wallet, int64, error) {
-	return s.repo.List(q)
+// ensureOwner 校验记录归属；非本人的记录按不存在处理（避免暴露数据存在性）。
+func ensureOwner(ownerID, userID uint) error {
+	if ownerID != userID {
+		return repository.ErrNotFound
+	}
+	return nil
 }
 
-// Get returns a wallet by ID.
-func (s *WalletService) Get(id uint) (*model.Wallet, error) {
-	return s.repo.GetByID(id)
+// List returns a page of wallets owned by userID.
+func (s *WalletService) List(userID uint, q repository.PageQuery) ([]model.Wallet, int64, error) {
+	return s.repo.List(userID, q)
 }
 
-// Create adds a wallet.
-func (s *WalletService) Create(req model.WalletRequest) (*model.Wallet, error) {
+// Get returns a wallet by ID if owned by userID.
+func (s *WalletService) Get(userID, id uint) (*model.Wallet, error) {
+	w, err := s.repo.GetByID(id)
+	if err != nil {
+		return nil, err
+	}
+	if err := ensureOwner(w.UserID, userID); err != nil {
+		return nil, err
+	}
+	return w, nil
+}
+
+// Create adds a wallet owned by userID.
+func (s *WalletService) Create(userID uint, req model.WalletRequest) (*model.Wallet, error) {
 	w := &model.Wallet{
+		UserID:   userID,
 		Name:     req.Name,
 		Address:  req.Address,
 		Keystore: req.Keystore,
@@ -62,7 +78,7 @@ func parsePrivateKey(s string) (*ecdsa.PrivateKey, error) {
 }
 
 // Generate 生成新钱包（Ethereum 格式）：随机私钥 -> keystore（用户密码加密）-> 落库。
-func (s *WalletService) Generate(req model.GenerateWalletRequest) (*model.Wallet, error) {
+func (s *WalletService) Generate(userID uint, req model.GenerateWalletRequest) (*model.Wallet, error) {
 	if len(req.Password) < 8 {
 		return nil, errors.New("密码长度至少 8 位")
 	}
@@ -81,6 +97,7 @@ func (s *WalletService) Generate(req model.GenerateWalletRequest) (*model.Wallet
 		return nil, errors.New("加密 keystore 失败：" + err.Error())
 	}
 	w := &model.Wallet{
+		UserID:   userID,
 		Name:     req.Name,
 		Address:  addr.Hex(), // EIP-55 校验和格式
 		Keystore: string(data),
@@ -92,7 +109,7 @@ func (s *WalletService) Generate(req model.GenerateWalletRequest) (*model.Wallet
 }
 
 // ImportPrivateKey 导入私钥钱包：解析私钥 -> 推导地址（拒绝重复导入）-> keystore（密码加密）-> 落库。
-func (s *WalletService) ImportPrivateKey(req model.ImportPrivateKeyRequest) (*model.Wallet, error) {
+func (s *WalletService) ImportPrivateKey(userID uint, req model.ImportPrivateKeyRequest) (*model.Wallet, error) {
 	if len(req.Password) < 8 {
 		return nil, errors.New("密码长度至少 8 位")
 	}
@@ -101,7 +118,7 @@ func (s *WalletService) ImportPrivateKey(req model.ImportPrivateKeyRequest) (*mo
 		return nil, err
 	}
 	addr := crypto.PubkeyToAddress(pk.PublicKey)
-	if _, err := s.repo.GetByAddress(addr.Hex()); err == nil {
+	if _, err := s.repo.GetByAddress(userID, addr.Hex()); err == nil {
 		return nil, errors.New("该地址已存在于钱包列表，请勿重复导入")
 	} else if !errors.Is(err, repository.ErrNotFound) {
 		return nil, err
@@ -116,6 +133,7 @@ func (s *WalletService) ImportPrivateKey(req model.ImportPrivateKeyRequest) (*mo
 		return nil, errors.New("加密 keystore 失败：" + err.Error())
 	}
 	w := &model.Wallet{
+		UserID:   userID,
 		Name:     req.Name,
 		Address:  addr.Hex(), // EIP-55 校验和格式
 		Keystore: string(data),
@@ -126,10 +144,13 @@ func (s *WalletService) ImportPrivateKey(req model.ImportPrivateKeyRequest) (*mo
 	return w, nil
 }
 
-// Update modifies a wallet by ID.
-func (s *WalletService) Update(id uint, req model.WalletRequest) (*model.Wallet, error) {
+// Update modifies a wallet by ID if owned by userID.
+func (s *WalletService) Update(userID, id uint, req model.WalletRequest) (*model.Wallet, error) {
 	w, err := s.repo.GetByID(id)
 	if err != nil {
+		return nil, err
+	}
+	if err := ensureOwner(w.UserID, userID); err != nil {
 		return nil, err
 	}
 	w.Name = req.Name
@@ -141,28 +162,44 @@ func (s *WalletService) Update(id uint, req model.WalletRequest) (*model.Wallet,
 	return w, nil
 }
 
-// Delete removes a wallet by ID.
-func (s *WalletService) Delete(id uint) error {
+// Delete removes a wallet by ID if owned by userID.
+func (s *WalletService) Delete(userID, id uint) error {
+	w, err := s.repo.GetByID(id)
+	if err != nil {
+		return err
+	}
+	if err := ensureOwner(w.UserID, userID); err != nil {
+		return err
+	}
 	return s.repo.Delete(id)
 }
 
 // Balance 查询钱包在指定节点上的原生币余额，返回 ETH 数量字符串。
-func (s *WalletService) Balance(walletID, nodeID uint) (string, error) {
+func (s *WalletService) Balance(userID, walletID, nodeID uint) (string, error) {
 	w, err := s.repo.GetByID(walletID)
 	if err != nil {
 		return "", err
 	}
+	if err := ensureOwner(w.UserID, userID); err != nil {
+		return "", err
+	}
 	n, err := s.nodes.GetByID(nodeID)
 	if err != nil {
+		return "", err
+	}
+	if err := ensureOwner(n.UserID, userID); err != nil {
 		return "", err
 	}
 	return chainBalance(w.Address, n.Endpoint)
 }
 
 // BalanceByAddress 查询任意地址在指定节点上的原生币余额。
-func (s *WalletService) BalanceByAddress(address string, nodeID uint) (string, error) {
+func (s *WalletService) BalanceByAddress(userID uint, address string, nodeID uint) (string, error) {
 	n, err := s.nodes.GetByID(nodeID)
 	if err != nil {
+		return "", err
+	}
+	if err := ensureOwner(n.UserID, userID); err != nil {
 		return "", err
 	}
 	return chainBalance(address, n.Endpoint)

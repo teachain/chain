@@ -15,6 +15,7 @@ type User struct {
 // Wallet 钱包
 type Wallet struct {
 	ID        uint      `xorm:"pk autoincr" json:"id"`
+	UserID    uint      `xorm:"notnull default 0" json:"-"`           // 归属用户 ID（数据按用户隔离）
 	Name      string    `xorm:"varchar(128) notnull" json:"name"`     // 钱包名称
 	Address   string    `xorm:"varchar(128) notnull" json:"address"`  // 钱包地址
 	Keystore  string    `xorm:"text" json:"keystore"`                 // keystore 内容
@@ -25,9 +26,10 @@ type Wallet struct {
 // Node 链节点
 type Node struct {
 	ID        uint      `xorm:"pk autoincr" json:"id"`
-	ChainID   string    `xorm:"varchar(64) notnull" json:"chainId"`  // 链的标志
-	ChainName string    `xorm:"varchar(64) notnull" json:"chainName"` // 链的名称
-	Endpoint  string    `xorm:"varchar(255) notnull" json:"endpoint"` // 节点地址
+	UserID    uint      `xorm:"notnull default 0" json:"-"`            // 归属用户 ID（数据按用户隔离）
+	ChainID   string    `xorm:"varchar(64) notnull" json:"chainId"`    // 链的标志
+	ChainName string    `xorm:"varchar(64) notnull" json:"chainName"`  // 链的名称
+	Endpoint  string    `xorm:"varchar(255) notnull" json:"endpoint"`  // 节点地址
 	CreatedAt time.Time `xorm:"created datetime" json:"createdAt"`
 	UpdatedAt time.Time `xorm:"updated datetime" json:"updatedAt"`
 }
@@ -43,6 +45,7 @@ const (
 // Transfer 转账记录
 type Transfer struct {
 	ID             uint       `xorm:"pk autoincr" json:"id"`
+	UserID         uint       `xorm:"notnull default 0" json:"-"` // 归属用户 ID（发起人，数据按用户隔离）
 	From           string     `xorm:"varchar(128) notnull 'from'" json:"from"`
 	To             string     `xorm:"varchar(128) notnull 'to'" json:"to"`
 	Value          string     `xorm:"varchar(78) notnull" json:"value"` // wei（大数值用字符串避免精度丢失）

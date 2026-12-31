@@ -15,13 +15,13 @@ func TestImportPrivateKeyValidation(t *testing.T) {
 	s := &WalletService{} // repo 为 nil：校验应在访问数据库之前完成
 	const validKey = "11ee3c6eea7b9cb57a8e08b58e58e13cba8423257d1a497b8badd80f1f7ff8c6"
 
-	if _, err := s.ImportPrivateKey(model.ImportPrivateKeyRequest{
+	if _, err := s.ImportPrivateKey(1, model.ImportPrivateKeyRequest{
 		Name: "测试钱包", PrivateKey: validKey, Password: "1234567",
 	}); err == nil || !strings.Contains(err.Error(), "密码长度至少 8 位") {
 		t.Fatalf("short password: err = %v, want 密码长度至少 8 位", err)
 	}
 
-	if _, err := s.ImportPrivateKey(model.ImportPrivateKeyRequest{
+	if _, err := s.ImportPrivateKey(1, model.ImportPrivateKeyRequest{
 		Name: "测试钱包", PrivateKey: "not-a-hex-key", Password: "12345678",
 	}); err == nil || !strings.Contains(err.Error(), "私钥格式不正确") {
 		t.Fatalf("bad key: err = %v, want 私钥格式不正确", err)

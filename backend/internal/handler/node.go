@@ -18,7 +18,7 @@ func (h *Handler) ListNodes(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, err.Error())
 		return
 	}
-	items, total, err := h.svc.Nodes.List(q)
+	items, total, err := h.svc.Nodes.List(userID(c), q)
 	if err != nil {
 		response.Error(c, http.StatusInternalServerError, err.Error())
 		return
@@ -33,7 +33,7 @@ func (h *Handler) CreateNode(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, err.Error())
 		return
 	}
-	n, err := h.svc.Nodes.Create(req)
+	n, err := h.svc.Nodes.Create(userID(c), req)
 	if err != nil {
 		response.Error(c, http.StatusBadRequest, err.Error())
 		return
@@ -53,7 +53,7 @@ func (h *Handler) UpdateNode(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, err.Error())
 		return
 	}
-	n, err := h.svc.Nodes.Update(id, req)
+	n, err := h.svc.Nodes.Update(userID(c), id, req)
 	if errors.Is(err, repository.ErrNotFound) {
 		response.Error(c, http.StatusNotFound, "记录不存在")
 		return
@@ -72,7 +72,7 @@ func (h *Handler) DeleteNode(c *gin.Context) {
 		response.Error(c, http.StatusBadRequest, err.Error())
 		return
 	}
-	if err := h.svc.Nodes.Delete(id); err != nil {
+	if err := h.svc.Nodes.Delete(userID(c), id); err != nil {
 		if errors.Is(err, repository.ErrNotFound) {
 			response.Error(c, http.StatusNotFound, "记录不存在")
 			return

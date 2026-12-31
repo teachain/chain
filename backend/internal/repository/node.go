@@ -16,20 +16,18 @@ func NewNodeRepository(engine *xorm.Engine) *NodeRepository {
 	return &NodeRepository{engine: engine}
 }
 
-// List returns a page of nodes matching the keyword, plus the total count.
-func (r *NodeRepository) List(q PageQuery) ([]model.Node, int64, error) {
+// List returns a page of nodes owned by userID, matching the keyword.
+func (r *NodeRepository) List(userID uint, q PageQuery) ([]model.Node, int64, error) {
 	offset, limit := q.normalize()
 	filter := "%" + q.Keyword + "%"
-	total, err := r.engine.
-		Where("chain_id LIKE ? OR chain_name LIKE ? OR endpoint LIKE ?", filter, filter, filter).
-		Count(new(model.Node))
+	scope := r.engine.Where("user_id = ? AND (chain_id LIKE ? OR chain_name LIKE ? OR endpoint LIKE ?)",
+		userID, filter, filter, filter)
+	total, err := scope.Count(new(model.Node))
 	if err != nil {
 		return nil, 0, err
 	}
 	var nodes []model.Node
-	if err := r.engine.
-		Where("chain_id LIKE ? OR chain_name LIKE ? OR endpoint LIKE ?", filter, filter, filter).
-		Desc("id").Limit(limit, offset).Find(&nodes); err != nil {
+	if err := scope.Desc("id").Limit(limit, offset).Find(&nodes); err != nil {
 		return nil, 0, err
 	}
 	return nodes, total, nil
@@ -85,7 +83,7 @@ func (r *NodeRepository) Delete(id uint) error {
 	return nil
 }
 
-// Count returns the total number of nodes.
-func (r *NodeRepository) Count() (int64, error) {
-	return r.engine.Count(new(model.Node))
+// Count returns the number of nodes owned by userID.
+func (r *NodeRepository) Count(userID uint) (int64, error) {
+	return r.engine.Where("user_id = ?", userID).Count(new(model.Node))
 }

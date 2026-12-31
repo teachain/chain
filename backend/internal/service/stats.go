@@ -15,21 +15,21 @@ func NewStatsService(repos *repository.Repositories) *StatsService {
 	return &StatsService{repos: repos}
 }
 
-// Count returns record counts for every entity.
-func (s *StatsService) Count() (*model.Stats, error) {
+// Count returns per-user record counts; 用户数与接收者记录为全局共享。
+func (s *StatsService) Count(userID uint) (*model.Stats, error) {
 	users, err := s.repos.Users.Count()
 	if err != nil {
 		return nil, err
 	}
-	wallets, err := s.repos.Wallets.Count()
+	wallets, err := s.repos.Wallets.Count(userID)
 	if err != nil {
 		return nil, err
 	}
-	nodes, err := s.repos.Nodes.Count()
+	nodes, err := s.repos.Nodes.Count(userID)
 	if err != nil {
 		return nil, err
 	}
-	transfers, err := s.repos.Transfers.Count()
+	transfers, err := s.repos.Transfers.Count(userID)
 	if err != nil {
 		return nil, err
 	}
