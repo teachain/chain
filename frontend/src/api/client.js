@@ -24,6 +24,14 @@ export async function request(path, options = {}) {
 
   const body = await res.json().catch(() => null)
   if (!body || typeof body.code === 'undefined') {
+    // 响应体不是信封 JSON（如网关错误页）：仅凭 HTTP 401 也要清理登录态并跳转
+    if (res.status === 401) {
+      localStorage.removeItem('chain_token')
+      localStorage.removeItem('chain_user')
+      if (!location.pathname.startsWith('/login')) {
+        location.href = '/login'
+      }
+    }
     throw new Error(`请求失败（${res.status}）`)
   }
 

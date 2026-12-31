@@ -17,11 +17,13 @@ func Auth(secret string) gin.HandlerFunc {
 		token, ok := strings.CutPrefix(header, "Bearer ")
 		if !ok || token == "" {
 			response.Error(c, http.StatusUnauthorized, "未登录或登录已过期")
+			c.Abort()
 			return
 		}
 		userID, err := auth.Verify(token, secret)
 		if err != nil {
 			response.Error(c, http.StatusUnauthorized, "登录已过期，请重新登录")
+			c.Abort()
 			return
 		}
 		c.Set("userID", userID)
